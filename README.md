@@ -1,8 +1,13 @@
-# Dávid projektelszámoló
+# Dávid projektelszámoló v2
 
-1. Hozz létre GitHubon egy `david-projektelszamolo` repositoryt.
-2. Töltsd fel ide az összes fájlt.
-3. Settings → Pages → Deploy from a branch → main → /root → Save.
-4. Nyisd meg a GitHub által adott webcímet, majd jelentkezz be a Supabase-ben létrehozott e-maillel és jelszóval.
+Új funkciók:
+- Bejegyzések menüpont
+- Munka- és költséglista
+- Projekt- és dátumszűrés
+- Hibás bejegyzések törlése
 
-A kódban csak publishable Supabase kulcs van. Secret vagy service_role kulcsot soha ne tölts fel GitHubra.
+Feltöltés:
+1. GitHub repository → Add file → Upload files
+2. Töltsd fel az index.html, style.css, app.js, manifest.json és README.md fájlokat
+3. Commit changes
+4. Várj 1-2 percet, majd frissítsd a GitHub Pages oldalt
