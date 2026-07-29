@@ -37,6 +37,7 @@
         <button class="tab" data-target="costSection">Költség</button>
         <button class="tab" data-target="entriesSection">Bejegyzések</button>
         <button class="tab" data-target="exportSection">Exportálás</button>
+        <button class="tab" data-target="calendarSection">Naptár</button>
       </nav>
 
       <section id="dashboardSection" class="panel active-panel">
@@ -64,6 +65,24 @@
               <option selected>Aktív</option>
               <option>Befejezett</option>
               <option>Felfüggesztett</option>
+            </select>
+          </label>
+
+          <label>
+            Rövid projektkód
+            <input id="projectCode" maxlength="8" placeholder="pl. KOV">
+          </label>
+          <label>
+            Projekt színe
+            <select id="projectColor">
+              <option value="#0b3d91">Sötétkék</option>
+              <option value="#d97706">Narancs</option>
+              <option value="#7c3aed">Lila</option>
+              <option value="#0f766e">Türkiz</option>
+              <option value="#be123c">Bordó</option>
+              <option value="#374151">Grafitszürke</option>
+              <option value="#ca8a04">Aranysárga</option>
+              <option value="#0369a1">Élénk kék</option>
             </select>
           </label>
           <label class="full">Megjegyzés<textarea id="projectNote" rows="2"></textarea></label>
@@ -193,6 +212,26 @@
           <strong>A PDF mentése:</strong>
           a megnyíló nyomtatási ablakban válaszd a
           „Mentés PDF-ként” lehetőséget.
+        </div>
+      </section>
+
+      <section id="calendarSection" class="panel">
+        <div class="section-heading">
+          <h2>Havi projekt-naptár</h2>
+          <div class="calendar-nav">
+            <button id="calendarPrevBtn" class="secondary" type="button">‹ Előző</button>
+            <input id="calendarMonth" type="month">
+            <button id="calendarNextBtn" class="secondary" type="button">Következő ›</button>
+          </div>
+        </div>
+        <div id="calendarLegend" class="calendar-legend card"></div>
+        <div id="calendarGrid" class="calendar-grid"></div>
+        <div id="calendarDayDetails" class="card calendar-details hidden">
+          <div class="section-heading">
+            <h3 id="calendarDayTitle">Napi részletek</h3>
+            <button id="calendarCloseDetails" class="secondary" type="button">Bezárás</button>
+          </div>
+          <div id="calendarDayContent"></div>
         </div>
       </section>
     </section>

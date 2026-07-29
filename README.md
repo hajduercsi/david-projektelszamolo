@@ -42,3 +42,12 @@ Funkciók:
 - dolgozói havi elszámolás PDF/nyomtatási nézetben
 
 A PDF-gomb nyomtatási nézetet nyit. Ott a „Mentés PDF-ként” lehetőséget kell választani.
+
+
+## v6 – projekt-színek és havi naptár
+
+- projekt rövid kód
+- választható projekt-szín
+- havi naptárnézet
+- napi érintett projektek színes jelölése
+- napra kattintva dolgozói részletek
