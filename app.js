@@ -1,1 +1,699 @@
-const U="https://eeepyscpunpunuqzjlgni.supabase.co",K="sb_publishable_2KeQnB0wOyLI2iDenTsu2g_m7_GDpQO",db=supabase.createClient(U,K),$=x=>document.getElementById(x),fmt=new Intl.NumberFormat("hu-HU",{style:"currency",currency:"HUF",maximumFractionDigits:0});let workers=[],projects=[];const today=()=>new Date().toISOString().slice(0,10);function msg(e,t,o=false){e.textContent=t;e.classList.toggle("ok",o)}async function boot(){$("workDate").value=today();$("costDate").value=today();let{data:{session}}=await db.auth.getSession();session?await enter(session.user):login();db.auth.onAuthStateChange(async(_,s)=>s?await enter(s.user):login())}function login(){$("loginView").classList.remove("hidden");$("appView").classList.add("hidden");$("logoutBtn").classList.add("hidden");$("userLabel").textContent="Nincs bejelentkezve"}async function enter(u){$("loginView").classList.add("hidden");$("appView").classList.remove("hidden");$("logoutBtn").classList.remove("hidden");$("userLabel").textContent=u.email;await Promise.all([loadWorkers(),loadProjects()]);await dashboard()}$("loginBtn").onclick=async()=>{let email=$("emailInput").value.trim(),password=$("passwordInput").value;if(!email||!password)return msg($("loginMessage"),"Add meg az e-mailt és a jelszót.");let{error}=await db.auth.signInWithPassword({email,password});if(error)msg($("loginMessage"),"Sikertelen belépés: "+error.message)};$("logoutBtn").onclick=()=>db.auth.signOut();document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));document.querySelectorAll(".panel").forEach(x=>x.classList.remove("active-panel"));b.classList.add("active");$(b.dataset.target).classList.add("active-panel")});async function loadWorkers(){let{data,error}=await db.from("dolgozok").select("*").eq("aktiv",true).order("id");if(error)throw error;workers=data||[];let w=$("workerRows");w.innerHTML="";workers.forEach(v=>{let n=$("workerTemplate").content.firstElementChild.cloneNode(true),s=n.querySelector(".worker-type"),c=n.querySelector(".worker-custom"),p=n.querySelector(".worker-price");n.dataset.id=v.id;n.dataset.rate=v.napi_dij;n.querySelector(".worker-name").textContent=v.nev;let up=()=>{c.classList.toggle("hidden",s.value!=="Egyedi díj");let a=s.value==="Teljes nap"?+v.napi_dij:s.value==="Fél nap"?+v.napi_dij/2:s.value==="Egyedi díj"?+(c.value||0):0;p.textContent=a?fmt.format(a):""};s.onchange=up;c.oninput=up;w.appendChild(n)})}async function loadProjects(){let{data,error}=await db.from("projektek").select("*").order("letrehozva",{ascending:false});if(error)throw error;projects=data||[];["workProject","costProject"].forEach(id=>{let s=$(id),cur=s.value;s.innerHTML='<option value="">Válassz projektet</option>';projects.filter(p=>p.statusz!=="Befejezett").forEach(p=>s.insertAdjacentHTML("beforeend",`<option value="${p.id}">${p.projekt_neve}</option>`));s.value=cur});renderProjects()}function renderProjects(){let w=$("projectList");w.innerHTML=projects.length?"":'<div class="card">Még nincs projekt.</div>';projects.forEach(p=>{let d=document.createElement("div");d.className="card";d.innerHTML=`<h3>${p.projekt_neve}</h3><p>${p.megrendelo||""} ${p.helyszin||""}</p><div class="kpi"><span>Státusz</span><b>${p.statusz}</b></div><div class="kpi"><span>Befolyt</span><b>${fmt.format(+p.befolyt_bevetel||0)}</b></div><div class="actions"><button class="secondary e">Szerkesztés</button><button class="danger x">Törlés</button></div>`;d.querySelector(".e").onclick=()=>edit(p);d.querySelector(".x").onclick=()=>del(p);w.appendChild(d)})}$("projectForm").onsubmit=async e=>{e.preventDefault();let id=$("projectId").value,p={projekt_neve:$("projectName").value.trim(),megrendelo:$("customerName").value.trim()||null,helyszin:$("location").value.trim()||null,kezdes_datum:$("startDate").value||null,befejezes_datum:$("endDate").value||null,vallalt_bevetel:+$("contractRevenue").value||0,befolyt_bevetel:+$("receivedRevenue").value||0,statusz:$("projectStatus").value,megjegyzes:$("projectNote").value.trim()||null},r=id?await db.from("projektek").update(p).eq("id",id):await db.from("projektek").insert(p);if(r.error)return alert(r.error.message);reset();await loadProjects();await dashboard()};function edit(p){$("projectId").value=p.id;$("projectName").value=p.projekt_neve||"";$("customerName").value=p.megrendelo||"";$("location").value=p.helyszin||"";$("startDate").value=p.kezdes_datum||"";$("endDate").value=p.befejezes_datum||"";$("contractRevenue").value=p.vallalt_bevetel||0;$("receivedRevenue").value=p.befolyt_bevetel||0;$("projectStatus").value=p.statusz;$("projectNote").value=p.megjegyzes||"";$("projectCancelBtn").classList.remove("hidden");scrollTo(0,0)}function reset(){$("projectForm").reset();$("projectId").value="";$("projectStatus").value="Aktív";$("projectCancelBtn").classList.add("hidden")}$("projectCancelBtn").onclick=reset;async function del(p){if(!confirm("Biztosan törlöd a projektet és minden adatát?"))return;let{error}=await db.from("projektek").delete().eq("id",p.id);if(error)alert(error.message);await loadProjects();await dashboard()}$("workForm").onsubmit=async e=>{e.preventDefault();let pid=+$("workProject").value,date=$("workDate").value,note=$("workNote").value.trim()||null,rows=[];for(let r of document.querySelectorAll(".worker-row")){let t=r.querySelector(".worker-type").value;if(t==="Nem dolgozott")continue;let rate=+r.dataset.rate,custom=+r.querySelector(".worker-custom").value||0,a=t==="Teljes nap"?rate:t==="Fél nap"?rate/2:custom;if(t==="Egyedi díj"&&a<=0)return msg($("workMessage"),"Adj meg egyedi összeget.");rows.push({datum:date,projekt_id:pid,dolgozo_id:+r.dataset.id,dijazas_tipusa:t,egyedi_dij:t==="Egyedi díj"?a:null,elszamolt_dij:a,megjegyzes:note})}if(!pid||!date||!rows.length)return msg($("workMessage"),"Válassz projektet és dolgozót.");let{error}=await db.from("munkak").insert(rows);if(error)return msg($("workMessage"),error.message);document.querySelectorAll(".worker-type").forEach(s=>s.value="Nem dolgozott");document.querySelectorAll(".worker-custom").forEach(i=>{i.value="";i.classList.add("hidden")});document.querySelectorAll(".worker-price").forEach(p=>p.textContent="");msg($("workMessage"),"A napi munka mentve.",true);await dashboard()};$("costForm").onsubmit=async e=>{e.preventDefault();let p={datum:$("costDate").value,projekt_id:+$("costProject").value,koltseg_tipusa:$("costType").value,osszeg:+$("costAmount").value,megjegyzes:$("costNote").value.trim()||null};if(!p.datum||!p.projekt_id||p.osszeg<=0)return msg($("costMessage"),"Töltsd ki a kötelező mezőket.");let{error}=await db.from("koltsegek").insert(p);if(error)return msg($("costMessage"),error.message);$("costAmount").value="";$("costNote").value="";msg($("costMessage"),"A költség mentve.",true);await dashboard()};async function dashboard(){let{data,error}=await db.from("projekt_osszesito").select("*").order("projekt_neve"),w=$("dashboardCards");w.innerHTML="";if(error)return w.innerHTML=`<div class="card">${error.message}</div>`;if(!data.length)return w.innerHTML='<div class="card">Még nincs projekt.</div>';data.forEach(p=>{let r=+p.eredmeny||0,d=document.createElement("article");d.className="card "+(r>0?"result-positive":r<0?"result-negative":"result-neutral");d.innerHTML=`<h3>${p.projekt_neve}</h3><div class="kpi"><span>Résztvevők</span><b>${p.resztvevok_szama||0} fő</b></div><div class="kpi"><span>Munkaköltség</span><b>${fmt.format(+p.munkakoltseg||0)}</b></div><div class="kpi"><span>Egyéb költség</span><b>${fmt.format(+p.osszes_egyeb_koltseg||0)}</b></div><div class="kpi"><span>Összes költség</span><b>${fmt.format(+p.osszes_koltseg||0)}</b></div><div class="kpi"><span>Befolyt bevétel</span><b>${fmt.format(+p.befolyt_bevetel||0)}</b></div><div class="kpi"><span>Eredmény</span><b>${fmt.format(r)}</b></div><div class="kpi"><span>Nyereség</span><b>${(+p.nyereseg_szazalek||0).toFixed(1)}%</b></div>`;w.appendChild(d)})}$("refreshDashboardBtn").onclick=dashboard;boot().catch(e=>alert(e.message));
+const SUPABASE_URL = "https://eeepyscpunpunqzjlgni.supabase.co";
+const SUPABASE_KEY = "sb_publishable_2KeQnB0wOyLI2iDenTsu2g_m7_GDpQO";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const $ = (id) => document.getElementById(id);
+
+const fmt = new Intl.NumberFormat("hu-HU", {
+  style: "currency",
+  currency: "HUF",
+  maximumFractionDigits: 0
+});
+
+let workers = [];
+let projects = [];
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function showMessage(element, text, ok = false) {
+  element.textContent = text;
+  element.classList.toggle("ok", ok);
+}
+
+async function boot() {
+  $("workDate").value = todayIso();
+  $("costDate").value = todayIso();
+
+  const {
+    data: { session }
+  } = await db.auth.getSession();
+
+  if (session) {
+    await enterApp(session.user);
+  } else {
+    showLogin();
+  }
+
+  db.auth.onAuthStateChange(async (_event, session) => {
+    if (session) {
+      await enterApp(session.user);
+    } else {
+      showLogin();
+    }
+  });
+}
+
+function showLogin() {
+  $("loginView").classList.remove("hidden");
+  $("appView").classList.add("hidden");
+  $("logoutBtn").classList.add("hidden");
+  $("userLabel").textContent = "Nincs bejelentkezve";
+}
+
+async function enterApp(user) {
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("logoutBtn").classList.remove("hidden");
+  $("userLabel").textContent = user.email || "Bejelentkezve";
+
+  await Promise.all([
+    loadWorkers(),
+    loadProjects()
+  ]);
+
+  await loadDashboard();
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("emailInput").value.trim();
+  const password = $("passwordInput").value;
+
+  if (!email || !password) {
+    showMessage(
+      $("loginMessage"),
+      "Add meg az e-mail-címet és a jelszót."
+    );
+    return;
+  }
+
+  $("loginBtn").disabled = true;
+  showMessage($("loginMessage"), "Belépés...");
+
+  const { error } = await db.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  $("loginBtn").disabled = false;
+
+  if (error) {
+    showMessage(
+      $("loginMessage"),
+      "Sikertelen belépés: " + error.message
+    );
+  } else {
+    showMessage($("loginMessage"), "");
+  }
+});
+
+$("passwordInput").addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    $("loginBtn").click();
+  }
+});
+
+$("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+});
+
+document.querySelectorAll(".tab").forEach((button) => {
+  button.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach((item) => {
+      item.classList.remove("active");
+    });
+
+    document.querySelectorAll(".panel").forEach((panel) => {
+      panel.classList.remove("active-panel");
+    });
+
+    button.classList.add("active");
+    $(button.dataset.target).classList.add("active-panel");
+  });
+});
+
+async function loadWorkers() {
+  const { data, error } = await db
+    .from("dolgozok")
+    .select("*")
+    .eq("aktiv", true)
+    .order("id");
+
+  if (error) {
+    throw error;
+  }
+
+  workers = data || [];
+  renderWorkerRows();
+}
+
+function renderWorkerRows() {
+  const container = $("workerRows");
+  container.innerHTML = "";
+
+  workers.forEach((worker) => {
+    const row = $("workerTemplate")
+      .content
+      .firstElementChild
+      .cloneNode(true);
+
+    row.dataset.workerId = worker.id;
+    row.dataset.dailyRate = worker.napi_dij;
+
+    row.querySelector(".worker-name").textContent = worker.nev;
+
+    const typeSelect = row.querySelector(".worker-type");
+    const customInput = row.querySelector(".worker-custom");
+    const priceDisplay = row.querySelector(".worker-price");
+
+    function updatePrice() {
+      const type = typeSelect.value;
+
+      customInput.classList.toggle(
+        "hidden",
+        type !== "Egyedi díj"
+      );
+
+      let amount = 0;
+
+      if (type === "Teljes nap") {
+        amount = Number(worker.napi_dij);
+      }
+
+      if (type === "Fél nap") {
+        amount = Number(worker.napi_dij) / 2;
+      }
+
+      if (type === "Egyedi díj") {
+        amount = Number(customInput.value || 0);
+      }
+
+      priceDisplay.textContent = amount
+        ? fmt.format(amount)
+        : "";
+    }
+
+    typeSelect.addEventListener("change", updatePrice);
+    customInput.addEventListener("input", updatePrice);
+
+    updatePrice();
+    container.appendChild(row);
+  });
+}
+
+async function loadProjects() {
+  const { data, error } = await db
+    .from("projektek")
+    .select("*")
+    .order("letrehozva", { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+
+  projects = data || [];
+
+  renderProjectSelects();
+  renderProjects();
+}
+
+function renderProjectSelects() {
+  const selectableProjects = projects.filter(
+    (project) => project.statusz !== "Befejezett"
+  );
+
+  [$("workProject"), $("costProject")].forEach((select) => {
+    const currentValue = select.value;
+
+    select.innerHTML =
+      '<option value="">Válassz projektet</option>';
+
+    selectableProjects.forEach((project) => {
+      const option = document.createElement("option");
+      option.value = project.id;
+      option.textContent = project.projekt_neve;
+      select.appendChild(option);
+    });
+
+    const valueStillExists = [...select.options].some(
+      (option) => option.value === currentValue
+    );
+
+    if (valueStillExists) {
+      select.value = currentValue;
+    }
+  });
+}
+
+function renderProjects() {
+  const container = $("projectList");
+  container.innerHTML = "";
+
+  if (!projects.length) {
+    container.innerHTML =
+      '<div class="card">Még nincs projekt.</div>';
+    return;
+  }
+
+  projects.forEach((project) => {
+    const card = document.createElement("div");
+    card.className = "card project-card";
+
+    const details = [
+      project.megrendelo,
+      project.helyszin
+    ]
+      .filter(Boolean)
+      .map(escapeHtml)
+      .join(" • ");
+
+    card.innerHTML = `
+      <h3>${escapeHtml(project.projekt_neve)}</h3>
+
+      <div class="meta">${details}</div>
+
+      <div class="kpi">
+        <span>Státusz</span>
+        <strong>${escapeHtml(project.statusz)}</strong>
+      </div>
+
+      <div class="kpi">
+        <span>Vállalt bevétel</span>
+        <strong>
+          ${fmt.format(Number(project.vallalt_bevetel || 0))}
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Befolyt bevétel</span>
+        <strong>
+          ${fmt.format(Number(project.befolyt_bevetel || 0))}
+        </strong>
+      </div>
+
+      <div class="actions" style="margin-top: 12px;">
+        <button class="secondary edit-btn" type="button">
+          Szerkesztés
+        </button>
+
+        <button class="danger delete-btn" type="button">
+          Törlés
+        </button>
+      </div>
+    `;
+
+    card
+      .querySelector(".edit-btn")
+      .addEventListener("click", () => editProject(project));
+
+    card
+      .querySelector(".delete-btn")
+      .addEventListener("click", () => deleteProject(project));
+
+    container.appendChild(card);
+  });
+}
+
+$("projectForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const projectId = $("projectId").value;
+
+  const payload = {
+    projekt_neve: $("projectName").value.trim(),
+    megrendelo: $("customerName").value.trim() || null,
+    helyszin: $("location").value.trim() || null,
+    kezdes_datum: $("startDate").value || null,
+    befejezes_datum: $("endDate").value || null,
+    vallalt_bevetel: Number(
+      $("contractRevenue").value || 0
+    ),
+    befolyt_bevetel: Number(
+      $("receivedRevenue").value || 0
+    ),
+    statusz: $("projectStatus").value,
+    megjegyzes: $("projectNote").value.trim() || null
+  };
+
+  let result;
+
+  if (projectId) {
+    result = await db
+      .from("projektek")
+      .update(payload)
+      .eq("id", projectId);
+  } else {
+    result = await db
+      .from("projektek")
+      .insert(payload);
+  }
+
+  if (result.error) {
+    alert("Mentési hiba: " + result.error.message);
+    return;
+  }
+
+  resetProjectForm();
+  await loadProjects();
+  await loadDashboard();
+});
+
+function editProject(project) {
+  $("projectId").value = project.id;
+  $("projectName").value = project.projekt_neve || "";
+  $("customerName").value = project.megrendelo || "";
+  $("location").value = project.helyszin || "";
+  $("startDate").value = project.kezdes_datum || "";
+  $("endDate").value = project.befejezes_datum || "";
+  $("contractRevenue").value =
+    project.vallalt_bevetel || 0;
+  $("receivedRevenue").value =
+    project.befolyt_bevetel || 0;
+  $("projectStatus").value =
+    project.statusz || "Aktív";
+  $("projectNote").value =
+    project.megjegyzes || "";
+
+  $("projectCancelBtn").classList.remove("hidden");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+}
+
+function resetProjectForm() {
+  $("projectForm").reset();
+  $("projectId").value = "";
+  $("projectStatus").value = "Aktív";
+  $("projectCancelBtn").classList.add("hidden");
+}
+
+$("projectCancelBtn").addEventListener(
+  "click",
+  resetProjectForm
+);
+
+async function deleteProject(project) {
+  const confirmed = confirm(
+    `Biztosan törlöd ezt a projektet?\n\n` +
+    `${project.projekt_neve}\n\n` +
+    `A hozzá tartozó munka- és költségadatok is törlődnek.`
+  );
+
+  if (!confirmed) {
+    return;
+  }
+
+  const { error } = await db
+    .from("projektek")
+    .delete()
+    .eq("id", project.id);
+
+  if (error) {
+    alert("Törlési hiba: " + error.message);
+    return;
+  }
+
+  await loadProjects();
+  await loadDashboard();
+}
+
+$("workForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  showMessage($("workMessage"), "");
+
+  const projectId = Number($("workProject").value);
+  const date = $("workDate").value;
+  const note = $("workNote").value.trim() || null;
+
+  if (!projectId || !date) {
+    showMessage(
+      $("workMessage"),
+      "Válassz dátumot és projektet."
+    );
+    return;
+  }
+
+  const workEntries = [];
+
+  for (const row of document.querySelectorAll(".worker-row")) {
+    const type = row.querySelector(".worker-type").value;
+
+    if (type === "Nem dolgozott") {
+      continue;
+    }
+
+    const workerId = Number(row.dataset.workerId);
+    const dailyRate = Number(row.dataset.dailyRate);
+
+    const customAmount = Number(
+      row.querySelector(".worker-custom").value || 0
+    );
+
+    let calculatedAmount = dailyRate;
+    let customValue = null;
+
+    if (type === "Fél nap") {
+      calculatedAmount = dailyRate / 2;
+    }
+
+    if (type === "Egyedi díj") {
+      if (customAmount <= 0) {
+        showMessage(
+          $("workMessage"),
+          "Az egyedi díjnál adj meg pozitív összeget."
+        );
+        return;
+      }
+
+      calculatedAmount = customAmount;
+      customValue = customAmount;
+    }
+
+    workEntries.push({
+      datum: date,
+      projekt_id: projectId,
+      dolgozo_id: workerId,
+      dijazas_tipusa: type,
+      egyedi_dij: customValue,
+      elszamolt_dij: calculatedAmount,
+      megjegyzes: note
+    });
+  }
+
+  if (!workEntries.length) {
+    showMessage(
+      $("workMessage"),
+      "Legalább egy dolgozót jelölj meg."
+    );
+    return;
+  }
+
+  const { error } = await db
+    .from("munkak")
+    .insert(workEntries);
+
+  if (error) {
+    showMessage(
+      $("workMessage"),
+      "Mentési hiba: " + error.message
+    );
+    return;
+  }
+
+  document
+    .querySelectorAll(".worker-type")
+    .forEach((select) => {
+      select.value = "Nem dolgozott";
+      select.dispatchEvent(new Event("change"));
+    });
+
+  document
+    .querySelectorAll(".worker-custom")
+    .forEach((input) => {
+      input.value = "";
+      input.classList.add("hidden");
+    });
+
+  $("workNote").value = "";
+
+  showMessage(
+    $("workMessage"),
+    "A napi munka mentve.",
+    true
+  );
+
+  await loadDashboard();
+});
+
+$("costForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  showMessage($("costMessage"), "");
+
+  const payload = {
+    datum: $("costDate").value,
+    projekt_id: Number($("costProject").value),
+    koltseg_tipusa: $("costType").value,
+    osszeg: Number($("costAmount").value),
+    megjegyzes: $("costNote").value.trim() || null
+  };
+
+  if (
+    !payload.datum ||
+    !payload.projekt_id ||
+    payload.osszeg <= 0
+  ) {
+    showMessage(
+      $("costMessage"),
+      "Töltsd ki a kötelező mezőket."
+    );
+    return;
+  }
+
+  const { error } = await db
+    .from("koltsegek")
+    .insert(payload);
+
+  if (error) {
+    showMessage(
+      $("costMessage"),
+      "Mentési hiba: " + error.message
+    );
+    return;
+  }
+
+  $("costAmount").value = "";
+  $("costNote").value = "";
+
+  showMessage(
+    $("costMessage"),
+    "A költség mentve.",
+    true
+  );
+
+  await loadDashboard();
+});
+
+async function loadDashboard() {
+  const { data, error } = await db
+    .from("projekt_osszesito")
+    .select("*")
+    .order("projekt_neve");
+
+  const container = $("dashboardCards");
+  container.innerHTML = "";
+
+  if (error) {
+    container.innerHTML = `
+      <div class="card">
+        Az összesítő nem tölthető be:
+        ${escapeHtml(error.message)}
+      </div>
+    `;
+    return;
+  }
+
+  if (!data || !data.length) {
+    container.innerHTML =
+      '<div class="card">Még nincs megjeleníthető projekt.</div>';
+    return;
+  }
+
+  data.forEach((project) => {
+    const result = Number(project.eredmeny || 0);
+
+    let resultClass = "result-neutral";
+
+    if (result > 0) {
+      resultClass = "result-positive";
+    }
+
+    if (result < 0) {
+      resultClass = "result-negative";
+    }
+
+    const card = document.createElement("article");
+
+    card.className =
+      `card summary-card ${resultClass}`;
+
+    card.innerHTML = `
+      <h3>${escapeHtml(project.projekt_neve)}</h3>
+
+      <div class="meta">
+        ${escapeHtml(project.statusz || "")}
+      </div>
+
+      <div class="kpi">
+        <span>Résztvevők</span>
+        <strong>
+          ${project.resztvevok_szama || 0} fő
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Munkaköltség</span>
+        <strong>
+          ${fmt.format(Number(project.munkakoltseg || 0))}
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Egyéb költség</span>
+        <strong>
+          ${fmt.format(
+            Number(project.osszes_egyeb_koltseg || 0)
+          )}
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Összes költség</span>
+        <strong>
+          ${fmt.format(Number(project.osszes_koltseg || 0))}
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Befolyt bevétel</span>
+        <strong>
+          ${fmt.format(Number(project.befolyt_bevetel || 0))}
+        </strong>
+      </div>
+
+      <div class="kpi">
+        <span>Eredmény</span>
+        <strong>${fmt.format(result)}</strong>
+      </div>
+
+      <div class="kpi">
+        <span>Nyereséghányad</span>
+        <strong>
+          ${Number(
+            project.nyereseg_szazalek || 0
+          ).toFixed(1)}%
+        </strong>
+      </div>
+    `;
+
+    container.appendChild(card);
+  });
+}
+
+$("refreshDashboardBtn").addEventListener(
+  "click",
+  loadDashboard
+);
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+boot().catch((error) => {
+  console.error(error);
+
+  alert(
+    "Az alkalmazás nem tudott elindulni: " +
+    error.message
+  );
+});
