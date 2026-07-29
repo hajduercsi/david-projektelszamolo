@@ -10,3 +10,10 @@ label{display:grid;gap:6px;font-weight:700}input,select,textarea{width:100%;bord
 .entry-card{border-left:8px solid var(--blue)}.entry-cost{border-left-color:#8a5a00}.entry-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.entry-title{font-weight:900}.entry-sub{color:var(--muted);margin-top:4px}.entry-actions{display:flex;gap:8px}.empty{padding:14px;background:#fff;border:1px solid var(--border);border-radius:12px}
 .result-positive{border-left:8px solid var(--blue)}.result-negative{border-left:8px solid var(--danger)}.result-neutral{border-left:8px solid #6b7280}
 @media(max-width:700px){main{padding:10px}.tabs{grid-template-columns:repeat(2,1fr)}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.worker-row{grid-template-columns:1fr}.entry-top{flex-direction:column}.entry-actions{width:100%}.entry-actions button{flex:1}}
+
+.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.export-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.export-actions button{flex:1;min-width:150px}
+.export-note{margin-top:16px;border-left:8px solid var(--yellow)}
+.print-table{width:100%;border-collapse:collapse}
+@media(max-width:700px){.export-grid{grid-template-columns:1fr}}

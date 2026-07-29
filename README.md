@@ -29,3 +29,16 @@ Az alkalmazás ikonja a Trinkely Dávid logó stílusához igazodik:
 - sötét grafitszürke háttér
 - fehér ház- és szerszámmotívum
 - TD monogram
+
+
+## v5 – Excel- és PDF-export
+
+Új menüpont: Exportálás
+
+Funkciók:
+- teljes projektelszámolás Excelben
+- teljes projektelszámolás PDF/nyomtatási nézetben
+- dolgozói havi elszámolás Excelben
+- dolgozói havi elszámolás PDF/nyomtatási nézetben
+
+A PDF-gomb nyomtatási nézetet nyit. Ott a „Mentés PDF-ként” lehetőséget kell választani.

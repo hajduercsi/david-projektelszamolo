@@ -9,6 +9,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <header class="app-header">
@@ -35,6 +36,7 @@
         <button class="tab" data-target="workSection">Napi munka</button>
         <button class="tab" data-target="costSection">Költség</button>
         <button class="tab" data-target="entriesSection">Bejegyzések</button>
+        <button class="tab" data-target="exportSection">Exportálás</button>
       </nav>
 
       <section id="dashboardSection" class="panel active-panel">
@@ -129,6 +131,69 @@
         <div id="workEntries" class="stack"></div>
         <h3>Költség-bejegyzések</h3>
         <div id="costEntries" class="stack"></div>
+      </section>
+
+      <section id="exportSection" class="panel">
+        <h2>Exportálás</h2>
+
+        <div class="export-grid">
+          <article class="card">
+            <h3>Projektelszámolás</h3>
+            <p class="meta">Egy projekt teljes munka-, költség- és eredménykimutatása.</p>
+
+            <label>
+              Projekt
+              <select id="exportProject">
+                <option value="">Válassz projektet</option>
+              </select>
+            </label>
+
+            <div class="export-actions">
+              <button id="projectExcelBtn" class="primary" type="button">
+                Excel letöltése
+              </button>
+              <button id="projectPdfBtn" class="secondary" type="button">
+                PDF / nyomtatás
+              </button>
+            </div>
+
+            <p id="projectExportMessage" class="message"></p>
+          </article>
+
+          <article class="card">
+            <h3>Dolgozói havi elszámolás</h3>
+            <p class="meta">Havi munkaidő és munkadíj egy vagy minden dolgozóra.</p>
+
+            <label>
+              Hónap
+              <input id="exportMonth" type="month">
+            </label>
+
+            <label>
+              Dolgozó
+              <select id="exportWorker">
+                <option value="">Minden dolgozó</option>
+              </select>
+            </label>
+
+            <div class="export-actions">
+              <button id="workerExcelBtn" class="primary" type="button">
+                Excel letöltése
+              </button>
+              <button id="workerPdfBtn" class="secondary" type="button">
+                PDF / nyomtatás
+              </button>
+            </div>
+
+            <p id="workerExportMessage" class="message"></p>
+          </article>
+        </div>
+
+        <div class="card export-note">
+          <strong>A PDF mentése:</strong>
+          a megnyíló nyomtatási ablakban válaszd a
+          „Mentés PDF-ként” lehetőséget.
+        </div>
       </section>
     </section>
   </main>
