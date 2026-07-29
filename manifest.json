@@ -1,9 +1,24 @@
 {
   "name": "Dávid projektelszámoló",
-  "short_name": "Projektelszámoló",
+  "short_name": "Elszámoló",
+  "description": "Projekt-, munkaidő- és költségelszámoló Dávid kivitelező csapatának.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fa",
-  "theme_color": "#0b3d91",
-  "icons": []
+  "background_color": "#1f2933",
+  "theme_color": "#1f2933",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

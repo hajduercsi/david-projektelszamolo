@@ -11,3 +11,21 @@ Feltöltés:
 2. Töltsd fel az index.html, style.css, app.js, manifest.json és README.md fájlokat
 3. Commit changes
 4. Várj 1-2 percet, majd frissítsd a GitHub Pages oldalt
+
+
+## v3 – telefonos ikon
+
+Új fájlok:
+- icon-192.png
+- icon-512.png
+- apple-touch-icon.png
+
+A manifest és az index.html már tartalmazza a szükséges hivatkozásokat.
+
+
+## v4 – saját arculatú telefonos ikon
+
+Az alkalmazás ikonja a Trinkely Dávid logó stílusához igazodik:
+- sötét grafitszürke háttér
+- fehér ház- és szerszámmotívum
+- TD monogram
