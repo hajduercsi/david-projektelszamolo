@@ -1,0 +1,9 @@
+{
+  "name": "Dávid projektelszámoló",
+  "short_name": "Projektelszámoló",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6fa",
+  "theme_color": "#0b3d91",
+  "icons": []
+}
